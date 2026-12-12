@@ -9,6 +9,7 @@ on:
     paths:
       - .github/workflows/preise.yml
       - scripts/update-prices.mjs
+      - scripts/commit-signed.mjs
       - scripts/cm-match.json
 
 permissions:
@@ -27,16 +28,7 @@ jobs:
         with:
           node-version: 20
       - run: node scripts/update-prices.mjs
-      - name: Preise committen
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/prices.json
-          if git diff --cached --quiet; then echo "Keine Änderungen."; exit 0; fi
-          git commit -m "Cardmarket-Preise aktualisiert"
-          # Falls inzwischen ein anderer Lauf etwas committet hat: darauf aufsetzen, eigene Daten gewinnen
-          for i in 1 2 3; do
-            git pull --rebase -X theirs origin "${GITHUB_REF_NAME}" && git push && exit 0
-            sleep 5
-          done
-          exit 1
+      - name: Änderungen committen (über die GitHub-API, dadurch „Verified“)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/commit-signed.mjs "Cardmarket-Preise aktualisiert" data/prices.json
