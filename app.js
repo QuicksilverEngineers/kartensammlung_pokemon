@@ -8,6 +8,12 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.p&&s.c)ST=s}catch(e){}}
+// Zusatz-Set wurde durch das tcgdex-Set ersetzt: Anzahlen über die Kartennummer übertragen
+function migrate(){let ch=false;for(const[a,b]of Object.entries(D.aliases||{}))for(const k of Object.keys(ST.c)){
+  if(!k.startsWith(a+'/'))continue;const nr=parseInt(k.slice(a.length+1),10);
+  const t=D.cards.find(c=>D.sets[c[2]][0]===b&&parseInt(c[3],10)===nr);if(!t)continue;
+  ST.c[cid(t)]=Math.min(99,(ST.c[cid(t)]||0)+ST.c[k]);delete ST.c[k];ch=true}
+  if(ch)save()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}}
 
 // card helpers: [dex,name,setIdx,local,nr,rarIdx,ausf,cmId,img,trainerType]
@@ -19,7 +25,7 @@ const price=c=>PRICES.p[cid(c)]||null;
 const eur=v=>v==null?'–':v.toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 function imgUrls(c){
   if(!c[8])return [];
-  const s=D.sets[c[2]],p=`https://assets.tcgdex.net/{l}/${s[3]}/${s[0]}/${encodeURIComponent(c[3])}/low.webp`;
+  const s=D.sets[c[2]],p=`https://assets.tcgdex.net/{l}/${c[10]||`${s[3]}/${s[0]}/${encodeURIComponent(c[3])}`}/low.webp`; // c[10]: Bild der Originalkarte
   return c[8]===1?[p.replace('{l}','de')]:[p.replace('{l}','de'),p.replace('{l}','en')];
 }
 function cmUrl(c){
@@ -266,7 +272,7 @@ $('#btn-export').addEventListener('click',()=>{
   const blob=new Blob([JSON.stringify({app:'pkmn-sammlung',version:1,datum:new Date().toISOString(),...ST},null,1)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pokemon-sammlung-sicherung.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
 $('#file-import').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{
-  try{const j=JSON.parse(t);if(!j.p||!j.c)throw 0;ST={p:j.p,c:j.c};save();renderStats();alertMsg('Sicherung geladen.')}catch(x){alertMsg('Die Datei ist keine gültige Sicherung.')}});e.target.value=''});
+  try{const j=JSON.parse(t);if(!j.p||!j.c)throw 0;ST={p:j.p,c:j.c};save();migrate();renderStats();alertMsg('Sicherung geladen.')}catch(x){alertMsg('Die Datei ist keine gültige Sicherung.')}});e.target.value=''});
 $('#btn-reset').addEventListener('click',()=>{if(confirm('Wirklich alle Einträge in diesem Browser löschen?')){ST={p:{},c:{}};save();renderStats()}});
 function alertMsg(t){const d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#17365D;color:#fff;padding:10px 16px;border-radius:8px;z-index:99';document.body.appendChild(d);setTimeout(()=>d.remove(),2500)}
 
@@ -274,7 +280,7 @@ function alertMsg(t){const d=document.createElement('div');d.textContent=t;d.sty
 load();
 const pricesReady=fetch('data/prices.json').then(r=>r.ok?r.json():null).then(p=>{if(p&&p.p)PRICES=p}).catch(()=>{});
 Promise.all([fetch('data/data.json').then(r=>r.json()),pricesReady]).then(([j])=>{
-  D=j;$('#loading').remove();$('#stand').textContent=D.stand;
+  D=j;migrate();$('#loading').remove();$('#stand').textContent=D.stand;
   D.cards.forEach(c=>{if(c[0]){cardsPerDex[c[0]]=(cardsPerDex[c[0]]||0)+1;(cardsByDex[c[0]]=cardsByDex[c[0]]||[]).push(c)}});
   // set filter (newest first)
   const used=new Set(D.cards.map(c=>c[2]));

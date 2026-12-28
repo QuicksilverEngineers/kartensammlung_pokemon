@@ -55,6 +55,16 @@ data.cards.forEach(c => {
 for (const [sid, info] of Object.entries(match.sets)) {
   if (info.parent && setExp[info.parent]) setExp[info.parent].forEach(e => setExp[sid].add(e));
 }
+// Zusatz-Sets ohne bekannte Erweiterungs-ID: neueste Erweiterung, die genau diese Karten enthält
+for (const [sid, info] of Object.entries(match.sets)) {
+  if (!info.detect || setExp[sid].size) continue;
+  const want = Object.entries(match.cards).filter(([k]) => k.split('/')[0] === sid).map(([, en]) => norm(en));
+  const exps = new Map();
+  prodList.forEach(p => { if (!exps.has(p.idExpansion)) exps.set(p.idExpansion, []); exps.get(p.idExpansion).push(norm(p.name)); });
+  const hit = [...exps].filter(([, names]) => names.length === want.length && want.every(n => names.includes(n))).map(([e]) => e).sort((a, b) => b - a)[0];
+  if (hit) setExp[sid].add(hit);
+  console.log(`Cardmarket-Erweiterung für ${sid}: ${hit || 'nicht gefunden'}`);
+}
 const byExpName = new Map();
 prodList.forEach(p => {
   const k = p.idExpansion + '|' + norm(p.name);
