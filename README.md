@@ -23,3 +23,6 @@ GitHub → **Actions** → **„Kartendaten aktualisieren“** → **Run workflo
 Die Action lädt die neueste [tcgdex-Kartendatenbank](https://github.com/tcgdex/cards-database), übernimmt alle Pokémon- und Trainerkarten mit deutschem Namen (inkl. Bilder und Cardmarket-Links), aktualisiert die Preise und committet das Ergebnis; Vercel veröffentlicht danach automatisch. Die Zusammenfassung des Laufs zeigt neue Erweiterungen und Karten.
 Gespeicherte Sammlungen bleiben erhalten (Karten werden über „Set-ID/Kartennummer“ zugeordnet).
 Hinweis: Neue Sets erscheinen in tcgdex meist einige Tage nach dem Verkaufsstart.
+
+### Sets, die tcgdex noch fehlen
+`scripts/extra-sets.json` enthält Erweiterungen, die tcgdex noch nicht hat (z. B. McDonald’s Kollektion 2026). „Kartendaten aktualisieren“ nimmt sie mit auf und zeigt das Bild der Originalkarte. Sobald tcgdex das Set vollständig auf Deutsch hat, wird automatisch dessen Fassung verwendet; eingetragene Anzahlen werden über die Kartennummer übertragen.

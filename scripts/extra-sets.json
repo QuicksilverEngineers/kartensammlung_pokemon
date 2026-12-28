@@ -1,0 +1,32 @@
+{
+  "_hinweis": "Erweiterungen, die in tcgdex noch fehlen. Sobald tcgdex das Set vollständig auf Deutsch hat, übernimmt update-cards.mjs automatisch die tcgdex-Fassung und eingetragene Anzahlen werden über die Kartennummer übertragen. Einträge hier stehen lassen, damit das auch bei alten Sicherungen klappt.",
+  "sets": [
+    {
+      "id": "mcd26",
+      "name": "McDonald’s Kollektion 2026",
+      "release": "2026-12-03",
+      "serie": "McDonald's Collection",
+      "serieId": "mc",
+      "official": 15,
+      "tcgdex": { "serie": "McDonald's Collection", "jahr": "2026" },
+      "quelle": "Pokewiki: McDonald’s Kollektion 2026 (TCG); Holo und Vorlagen: spiel-es.de",
+      "karten": [
+        { "nr": "001", "de": "Silvarro", "en": "Decidueye", "holo": false, "bild": "sv/sv06.5/005" },
+        { "nr": "002", "de": "Skelabra", "en": "Chandelure", "holo": true, "bild": "sv/sv03/038" },
+        { "nr": "003", "de": "Delfinator", "en": "Palafin", "holo": true, "bild": "sv/sv03/062" },
+        { "nr": "004", "de": "Pikachu", "en": "Pikachu", "holo": true, "bild": "sv/sv05/051" },
+        { "nr": "005", "de": "Mimigma", "en": "Mimikyu", "holo": true, "bild": "me/me02/042" },
+        { "nr": "006", "de": "Lucario", "en": "Lucario", "holo": true, "bild": "sv/sv01/114" },
+        { "nr": "007", "de": "Resladero", "en": "Hawlucha", "holo": false, "bild": "sv/sv01/118" },
+        { "nr": "008", "de": "Despotar", "en": "Tyranitar", "holo": true, "bild": "sv/sv02/135" },
+        { "nr": "009", "de": "Absol", "en": "Absol", "holo": false, "bild": "sv/sv06.5/030" },
+        { "nr": "010", "de": "Zoroark", "en": "Zoroark", "holo": false, "bild": "sv/sv10.5w/062" },
+        { "nr": "011", "de": "Metagross", "en": "Metagross", "holo": false, "bild": "me/me04/061" },
+        { "nr": "012", "de": "Jirachi", "en": "Jirachi", "holo": true, "bild": "sv/sv07/098" },
+        { "nr": "013", "de": "Evoli", "en": "Eevee", "holo": false, "bild": "sv/sv06.5/050" },
+        { "nr": "014", "de": "Relaxo", "en": "Snorlax", "holo": false, "bild": "sv/sv06/136" },
+        { "nr": "015", "de": "Wolly", "en": "Wooloo", "holo": false, "bild": "sv/sv07/124" }
+      ]
+    }
+  ]
+}

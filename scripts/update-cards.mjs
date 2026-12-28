@@ -57,6 +57,25 @@ for (const serie of await readdir(ROOT)) {
   }
 }
 
+// ---------- Zusatz-Sets, die tcgdex noch nicht hat (scripts/extra-sets.json) ----------
+const extra = JSON.parse(await readFile(new URL('./extra-sets.json', import.meta.url), 'utf8')).sets;
+const aliases = {}, detect = new Set(); // aliases: Zusatz-Set-ID -> tcgdex-Set-ID (für gespeicherte Anzahlen)
+for (const x of extra) {
+  const cand = Object.values(sets).filter(s => s.serie === x.tcgdex.serie && s.release.startsWith(x.tcgdex.jahr));
+  const deNrs = s => new Set(cards.filter(c => c.set === s.id && c.name.de).map(c => parseInt(c.local, 10)));
+  const full = cand.find(s => { const n = deNrs(s); return x.karten.every(k => n.has(parseInt(k.nr, 10))); });
+  if (full) { aliases[x.id] = full.id; console.log(`Zusatz-Set ${x.id} durch tcgdex-Set ${full.id} ersetzt.`); continue; }
+  // tcgdex-Fassung noch unvollständig: weglassen, damit keine Karte doppelt erscheint
+  for (const s of cand) for (let i = cards.length - 1; i >= 0; i--) if (cards[i].set === s.id) cards.splice(i, 1);
+  sets[x.id] = { id: x.id, serie: x.serie, serieId: x.serieId, name: { de: x.name }, release: x.release, cm: undefined, official: x.official };
+  detect.add(x.id);
+  x.karten.forEach(k => cards.push({
+    set: x.id, local: k.nr, name: { de: k.de, en: k.en }, rarity: 'Promo', category: 'Pokemon', dexId: undefined,
+    cm: [], vobj: null, variants: [{ type: k.holo ? 'holo' : 'normal' }], bild: k.bild,
+  }));
+  console.log(`Zusatz-Set übernommen: ${x.name} (${x.karten.length} Karten)`);
+}
+
 // ---------- Fehlende Pokédex-Nummern aus dem deutschen Namen ableiten ----------
 // Neue Sets kommen in tcgdex oft zunächst ohne dexId. Die Nummer wird dann über die
 // Pokémon-Liste der Sammlung (deutsche Namen) aus dem Kartennamen bestimmt,
@@ -141,7 +160,7 @@ async function pool(items, n, fn) { let k = 0; await Promise.all(Array.from({ le
 if (OFFLINE) {
   keep.forEach(c => { const k = c.set + '/' + c.local; img[k] = oldImg[k] ?? 0; });
 } else {
-  await pool(setIds, 6, async sid => {
+  await pool(setIds.filter(s => !detect.has(s)), 6, async sid => {
     const m = {};
     for (const lang of ['de', 'en']) {
       const j = await getJson(`https://api.tcgdex.net/v2/${lang}/sets/${encodeURIComponent(sid)}`);
@@ -160,6 +179,8 @@ if (OFFLINE) {
   });
 }
 
+keep.forEach(c => { if (c.bild) img[c.set + '/' + c.local] = 1; }); // Bild der Originalkarte
+
 // ---------- data.json schreiben ----------
 const rarities = [], RI = new Map();
 const rk = c => {
@@ -169,8 +190,10 @@ const rk = c => {
 };
 const out = keep.map(c => {
   const ids = [...new Set(c.cm)];
-  return [c.category === 'Pokemon' ? c.dexId[0] : 0, c.name.de, SI[c.set], c.local, nr(c), rk(c), ausf(c), ids[0] || 0,
+  const row = [c.category === 'Pokemon' ? c.dexId[0] : 0, c.name.de, SI[c.set], c.local, nr(c), rk(c), ausf(c), ids[0] || 0,
     img[c.set + '/' + c.local] ?? 0, c.category === 'Pokemon' ? '' : (TT[c.trainerType] || c.trainerType || 'Trainer (ältere Karte)')];
+  if (c.bild) row.push(c.bild); // Feld 10: Bild einer anderen Karte („serie/set/nummer“)
+  return row;
 });
 // Pokémon-Liste der Sammlung: bisherige Liste, ergänzt um neue Pokédex-Nummern
 const pokemon = old.pokemon.slice();
@@ -181,7 +204,7 @@ keep.filter(c => c.category === 'Pokemon').forEach(c => {
 });
 pokemon.sort((a, b) => a[0] - b[0]);
 const stand = new Date().toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' });
-await writeFile(DATA, JSON.stringify({ pokemon, sets: setsOut, rarities, cards: out, stand }));
+await writeFile(DATA, JSON.stringify({ pokemon, sets: setsOut, rarities, cards: out, stand, aliases }));
 
 // ---------- cm-match.json für das Preis-Skript ----------
 const PARENT = { 'sma': 'sm115', 'swsh4.5sv': 'swsh4.5', 'swsh9tg': 'swsh9', 'swsh10tg': 'swsh10', 'swsh11tg': 'swsh11', 'swsh12tg': 'swsh12', 'swsh12.5gg': 'swsh12.5', '30th-c': '30th', 'exu': 'ex10', 'g1': 'g1' };
@@ -192,6 +215,7 @@ keep.forEach(c => {
   if (!setinfo[c.set]) {
     const p = PARENT[c.set];
     setinfo[c.set] = { exp: [sets[c.set].cm, p && sets[p] && sets[p].cm].filter(Boolean), parent: p || null };
+    if (detect.has(c.set)) setinfo[c.set].detect = true; // Cardmarket-Erweiterung anhand der Kartennamen suchen
   }
 });
 await writeFile(new URL('./cm-match.json', import.meta.url), JSON.stringify({ cards: need, sets: setinfo }, null, 0));

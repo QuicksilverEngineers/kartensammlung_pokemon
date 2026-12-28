@@ -6,6 +6,7 @@ name: Cardmarket-Preise aktualisieren
 on:
   workflow_dispatch:
   push:
+    branches: [main] # nicht auf anderen Branches, sonst entstehen Konflikte in den Datendateien
     paths:
       - .github/workflows/preise.yml
       - scripts/update-prices.mjs
@@ -24,6 +25,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }} # neuester Stand, falls gerade ein anderer Lauf committet hat
       - uses: actions/setup-node@v4
         with:
           node-version: 20
